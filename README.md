@@ -1,63 +1,91 @@
 # FitTrack
 
-FitTrack — вебзастосунок для обліку харчування, води, фізичної активності та ваги. Він складається з React PWA (клієнт), REST API на Spring Boot (сервер) і бази даних PostgreSQL. Застосунок можна встановити на смартфон як PWA і працювати з ним через браузер.
+> *Кросплатформний вебзастосунок (PWA) для обліку харчування, води, фізичної активності та ваги.*
 
-Проєкт виконано як курсову роботу. Окрема частина роботи — дослідження продуктивності аналітичного API та оптимізація підрахунку харчових підсумків (див. розділ [Оптимізація аналітики](#оптимізація-аналітики)).
+---
 
-## Можливості
+## Автор
 
-- Реєстрація та вхід із JWT-автентифікацією; кожен користувач бачить лише власні записи.
-- Каталог продуктів: пошук, пошук за штрихкодом, обрані продукти, історія пошуку.
-- Щоденник харчування: калорії, білки, жири та вуглеводи рахуються з маси порції.
-- Облік води, фізичної активності та ваги.
-- Цілі користувача та розрахунок ІМТ, базового обміну (формула Міффліна — Сан Жеора) і добової норми калорій.
-- Аналітика за період: щоденні підсумки та загальна статистика для графіків.
+- **ПІБ**: Сенів Артем
+- **Група**: ФеІ-36с
+- **Керівник**: Гера О. Б., доцент
+- **Дата виконання**: [дд.мм.2026]
 
-## Технології
+---
 
-| Частина | Стек |
+## Загальна інформація
+
+- **Тип проєкту**: Вебзастосунок (PWA) з REST API
+- **Мова програмування**: Java 21 (сервер), JavaScript (клієнт)
+- **Фреймворки / Бібліотеки**: Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation, Actuator), JJWT 0.11.5, Lombok, Flyway, React 19, React Router 7, Vite 7, vite-plugin-pwa, Recharts, @zxing/browser
+- **База даних**: PostgreSQL 15
+- **Тестування**: JUnit 5, Spring Boot Test, k6 (навантажувальні тести)
+
+---
+
+## Опис функціоналу
+
+- Реєстрація та вхід із JWT-автентифікацією; кожен користувач бачить лише власні записи
+- Каталог продуктів: пошук, пошук за штрихкодом, обрані продукти, історія пошуку
+- Щоденник харчування: калорії, білки, жири та вуглеводи рахуються з маси порції
+- Облік води,  фізичної активності та  ваги
+- Цілі користувача, розрахунок ІМТ, базового обміну (формула Міффліна — Сан Жеора) і добової норми калорій
+- Аналітика за період: щоденні підсумки та загальна статистика для графіків
+- Встановлення на смартфон як PWA
+
+---
+
+## Опис основних класів / файлів
+
+| Клас / Файл | Призначення |
 |---|---|
-| Сервер | Java 21, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation, Actuator), Lombok, JJWT 0.11.5 |
-| База даних | PostgreSQL 15, міграції Flyway |
-| Клієнт | React 19, React Router 7, Vite 7, vite-plugin-pwa, Recharts, @zxing/browser |
-| Тестування | JUnit 5, Spring Boot Test, k6 (навантажувальні тести) |
-| Збирання | Gradle (Kotlin DSL), Docker Compose для локальної БД |
+| `FittrackApplication.java` | Точка входу серверної частини (Spring Boot) |
+| `config/SecurityConfig.java` | Правила доступу до маршрутів, підключення JWT-фільтра |
+| `security/JwtService.java` | Створення та перевірка JWT-токенів |
+| `security/JwtAuthenticationFilter.java` | Читання токена із заголовка `Authorization` |
+| `modules/user/controller/UserController.java` | Реєстрація, вхід, профіль користувача |
+| `modules/producte/service/ProductService.java` | Каталог продуктів, пошук, пошук за штрихкодом |
+| `modules/nutrition/service/FoodEntryService.java` | Записи щоденника харчування, розрахунок КБЖВ з маси порції |
+| `modules/nutrition/repository/FoodEntryRepository.java` | Доступ до записів їжі, агрегатний запит `findDailyNutritionAggregates` |
+| `modules/goals/service/CalorieCalculationService.java` | Розрахунок ІМТ, базового обміну та добової норми калорій |
+| `modules/analytics/service/AnalyticsService.java` | Щоденні підсумки та статистика за період |
+| `src/main/resources/db/migration/` | Міграції Flyway `V1`–`V10` (схема БД) |
+| `performance/analytics-load.js` | k6-сценарій навантажувального тесту |
+| `frontend/FitTrack_PWA/src/main.jsx` | Точка входу клієнта |
+| `frontend/FitTrack_PWA/src/App.jsx` | Маршрути інтерфейсу (React Router) |
+| `frontend/FitTrack_PWA/src/lib/api.js` | Запити до REST API |
+| `frontend/FitTrack_PWA/src/components/BarcodeScanner.jsx` | Сканування штрихкоду камерою |
 
-## Структура репозиторію
+---
 
-```
-FitTrack/
-├── beckend/fittrack/                 # Spring Boot API
-│   ├── src/main/java/.../fittrack/
-│   │   ├── config/                   # SecurityConfig, ApplicationConfig
-│   │   ├── security/                 # JwtService, JWT-фільтр
-│   │   └── modules/
-│   │       ├── user/                 # реєстрація, вхід, профіль
-│   │       ├── producte/             # продукти, обрані, історія пошуку
-│   │       ├── nutrition/            # їжа та вода
-│   │       ├── activity/             # фізична активність
-│   │       ├── weight/               # вага
-│   │       ├── goals/                # цілі та розрахунки
-│   │       └── analytics/            # аналітика за період
-│   ├── src/main/resources/
-│   │   ├── application.yml
-│   │   └── db/migration/             # Flyway V1–V10
-│   ├── performance/
-│   │   ├── analytics-load.js         # k6-сценарій
-│   │   └── results/                  # підсумки запусків k6 (JSON)
-│   └── docker-compose.yml            # локальний PostgreSQL
-└── frontend/FitTrack_PWA/            # React PWA (Vite)
-```
+## Як запустити проєкт "з нуля"
 
-## Запуск локально
-
-### Потрібно встановити
+### 1. Встановлення інструментів
 
 - JDK 21
-- Node.js 20 або новіший
-- Docker (для PostgreSQL) або власний PostgreSQL
+- Node.js 20 або новіший + npm
+- Docker (для PostgreSQL) або власний PostgreSQL 15
 
-### 1. База даних
+### 2. Клонування репозиторію
+
+```bash
+git clone https://github.com/drack3232/FitTrack.git
+cd FitTrack
+```
+
+### 3. Встановлення залежностей
+
+```bash
+# Backend: залежності Gradle завантажуються автоматично під час першого запуску
+
+# Frontend
+cd frontend/FitTrack_PWA
+npm install
+```
+
+### 4. Налаштування
+
+#### База даних
 
 ```bash
 cd beckend/fittrack
@@ -66,14 +94,7 @@ docker compose up -d
 
 Буде запущено PostgreSQL 15 на порту **5433** з базою `fittrack` (користувач `drack`, пароль `password`). Таблиці створюються автоматично міграціями Flyway під час першого запуску сервера.
 
-### 2. Сервер
-
-```bash
-cd beckend/fittrack
-./gradlew bootRun          # Windows: gradlew.bat bootRun
-```
-
-API буде доступне за адресою `http://localhost:8080`.
+#### Сервер
 
 Налаштування підключення знаходяться в `src/main/resources/application.yml`:
 
@@ -92,26 +113,88 @@ spring:
     baseline-on-migrate: true
 ```
 
-### 3. Клієнт
+
+### 5. Запуск
 
 ```bash
+# Backend
+cd beckend/fittrack
+./gradlew bootRun          # Windows: gradlew.bat bootRun
+
+# Frontend
 cd frontend/FitTrack_PWA
-npm install
 npm run dev
 ```
 
-Vite запускається з `--host 0.0.0.0`, тому застосунок можна відкрити зі смартфона в тій самій мережі. Запити до `/api` проксуються на `http://localhost:8080`.
+API буде доступне за адресою `http://localhost:8080`. Vite запускається з `--host 0.0.0.0`, тому застосунок можна відкрити зі смартфона в тій самій мережі. Запити до `/api` проксуються на `http://localhost:8080`.
 
-### Тести
+### 6. Тести
 
 ```bash
 cd beckend/fittrack
 ./gradlew test
 ```
 
-## API
+---
+
+## API приклади
 
 Усі маршрути, крім реєстрації, входу та читання каталогу продуктів, потребують заголовка `Authorization: Bearer <token>`.
+
+### Авторизація
+
+**POST /api/v1/users/register**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "secret123",
+  "gender": "MALE",
+  "age": 20,
+  "weight": 70.0,
+  "height": 178.0
+}
+```
+
+**POST /api/v1/users/login**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "secret123"
+}
+```
+
+**Response:**
+
+```json
+{
+  "token": "jwt_token_here"
+}
+```
+
+### Харчування
+
+**POST /api/v1/nutrition/foods**
+
+```json
+{
+  "productId": 1,
+  "mealType": "BREAKFAST",
+  "entryDate": "2026-11-01",
+  "quantityGrams": 150
+}
+```
+
+`mealType`: `BREAKFAST`, `LUNCH`, `DINNER`, `SNACK`.
+
+### Аналітика
+
+**GET /api/v1/analytics?startDate=2026-11-01&endDate=2026-11-07**
+
+Повертає щоденні підсумки харчування, води, активності та ваги за період.
+
+### Усі модулі
 
 | Модуль | Базовий шлях | Основні операції |
 |---|---|---|
@@ -126,20 +209,52 @@ cd beckend/fittrack
 | Цілі | `/api/v1/goals` | `GET/PUT /me`, `GET /me/calculations` |
 | Аналітика | `/api/v1/analytics` | `GET ?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` |
 
-Приклад:
+---
 
-```bash
-TOKEN=$(curl -s -X POST http://localhost:8080/api/v1/users/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.com","password":"secret123"}' | jq -r .token)
+## Інструкція для користувача
 
-curl -H "Authorization: Bearer $TOKEN" \
-  "http://localhost:8080/api/v1/analytics?startDate=2026-11-01&endDate=2026-11-07"
-```
+1. **Сторінка входу** (`/login`) — вхід в існуючий обліковий запис або реєстрація нового.
 
-## База даних
+2. **Після входу** в боковому меню доступні розділи:
+   - `Огляд` — панель із підсумками дня
+   - `Аналітика` — графіки за вибраний період
+   - `Харчування` — додавання їжі до щоденника за прийомами їжі
+   - `Вода` — облік випитої води
+   - `Активність` — запис тренувань
+   - `Моя вага` — історія та прогрес ваги
+   - `Продукти` — каталог, пошук, сканування штрихкоду, обрані продукти
+   - `Мої цілі` — ціль, рівень активності, розрахунок норми калорій
+   - `Профіль` — дані користувача
 
-Схема створюється міграціями Flyway (`V1`–`V10`): користувачі, продукти, обрані продукти, історія пошуку, цілі, записи їжі та води, активність, вага. Для кожної таблиці щоденних записів одразу створено складений індекс `(user_id, entry_date)`, бо більшість запитів має вигляд «записи користувача за дату або період».
+3. **Встановлення на смартфон**: відкрити застосунок у браузері та додати його на головний екран (PWA).
+
+---
+
+## Приклади / скриншоти
+
+![Панель огляду](docs/screenshots/dashboard.png)
+
+![Каталог продуктів](docs/screenshots/products.png)
+
+![Щоденник харчування](docs/screenshots/nutrition.png)
+
+![Аналітика](docs/screenshots/analytics.png)
+
+![Вигляд на смартфоні](docs/screenshots/mobile.png)
+
+---
+
+## Проблеми і рішення
+
+| Проблема | Рішення |
+|---|---|
+| Gradle Wrapper не завантажує дистрибутив (мережевий тайм-аут) | Збільшити `networkTimeout` у `gradle-wrapper.properties` і повторити збірку |
+| SnakeYAML: expected «:» під час читання `application.yml` | Прибрати сторонні рядки з YAML і відновити правильний синтаксис |
+| Драйвер PostgreSQL отримує буквальний рядок `${SPRING_DATASOURCE_URL}` | Налаштувати змінні середовища (Variables у Railway) з посиланням на сервіс Postgres і додати `JWT_SECRET` |
+| Прямий перехід на `/login` повертає 404 від Spring Boot | Повертати `index.html` для маршрутів інтерфейсу, зберігши правила авторизації для `/api/**` |
+| Аналітика за період працює повільно на великій кількості записів | Перенести підрахунок харчових підсумків у PostgreSQL (див. нижче) |
+
+---
 
 ## Оптимізація аналітики
 
@@ -186,6 +301,10 @@ List<FoodDailyAggregate> findDailyNutritionAggregates(
 
 `EXPLAIN ANALYZE` для нового запиту: виконання 23,7 мс, 7 рядків результату, Parallel Seq Scan по `food_entries`. Індекс `(user_id, entry_date)` тут не використовується, бо всі тестові записи належать одному користувачу і потрапляють у запитаний тиждень. Правильність перевірено контрольними сумами калорій, білків, жирів і вуглеводів.
 
+### Середовище
+
+Навантажувальні тести виконувалися локально на ноутбуці Redmi Book 16 Pro 2024. Серверна частина FitTrack і k6 запускалися на цьому самому пристрої, запити надсилалися на `http://localhost:8080`. Отримані значення часу відповіді й пропускної здатності стосуються саме цього середовища.
+
 ### Як повторити тест
 
 Потрібно встановити [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/).
@@ -203,12 +322,25 @@ k6 run \
 
 Сценарій звертається до `/api/v1/analytics?startDate=2026-11-01&endDate=2026-11-07` і перевіряє, що частка помилок менша за 1 %. Результати попередніх запусків лежать у `performance/results/`.
 
+---
+
 ## Відомі обмеження
 
 - Секретний ключ JWT зараз записано в коді (`JwtService`). Для продакшену його треба перенести в змінну середовища.
 - Дані для підключення до локальної БД у `application.yml` і `docker-compose.yml` призначені лише для розробки.
 - Синхронізація з Apple Health або Mi Fitness не реалізована: активність вводиться вручну.
 
-## Автор
+---
 
-Сенів Артем, група ФеІ-36с, Львівський національний університет імені Івана Франка, 2026.
+## Використані джерела / література
+
+- Mifflin M. D. et al. A new predictive equation for resting energy expenditure in healthy individuals. Am. J. Clin. Nutr. 1990
+- [Spring Boot Reference Documentation](https://docs.spring.io/spring-boot/reference/data/sql.html)
+- [Spring Security Documentation](https://docs.spring.io/spring-security/reference/servlet/architecture.html)
+- [React Documentation](https://react.dev/)
+- [MDN Web Docs. Progressive web apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
+- [PostgreSQL Documentation. Using EXPLAIN](https://www.postgresql.org/docs/current/using-explain.html)
+- [Flyway Documentation](https://documentation.red-gate.com/flyway)
+- [JWT (RFC 7519)](https://www.rfc-editor.org/rfc/rfc7519.html)
+- [Grafana k6 Documentation](https://grafana.com/docs/k6/latest/)
+- [Docker Documentation. Multi-stage builds](https://docs.docker.com/build/building/multi-stage/)
